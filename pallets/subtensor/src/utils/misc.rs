@@ -1,12 +1,15 @@
 use super::*;
 use crate::Error;
 use crate::system::{ensure_signed, ensure_signed_or_root, pallet_prelude::BlockNumberFor};
+use rate_limiting_interface::RateLimitingInfo;
 use safe_math::*;
 use sp_core::Get;
 use sp_core::U256;
-use sp_runtime::Saturating;
+use sp_runtime::{SaturatedConversion, Saturating};
 use substrate_fixed::types::{I32F32, I64F64, U64F64, U96F32};
-use subtensor_runtime_common::{AlphaCurrency, NetUid, NetUidStorageIndex, TaoCurrency};
+use subtensor_runtime_common::{
+    AlphaCurrency, NetUid, NetUidStorageIndex, TaoCurrency, rate_limiting,
+};
 
 impl<T: Config> Pallet<T> {
     pub fn ensure_subnet_owner_or_root(
@@ -374,13 +377,6 @@ impl<T: Config> Pallet<T> {
         TxRateLimit::<T>::put(tx_rate_limit);
         Self::deposit_event(Event::TxRateLimitSet(tx_rate_limit));
     }
-    pub fn get_tx_delegate_take_rate_limit() -> u64 {
-        TxDelegateTakeRateLimit::<T>::get()
-    }
-    pub fn set_tx_delegate_take_rate_limit(tx_rate_limit: u64) {
-        TxDelegateTakeRateLimit::<T>::put(tx_rate_limit);
-        Self::deposit_event(Event::TxDelegateTakeRateLimitSet(tx_rate_limit));
-    }
     pub fn set_min_delegate_take(take: u16) {
         MinDelegateTake::<T>::put(take);
         Self::deposit_event(Event::MinDelegateTakeSet(take));
@@ -428,11 +424,9 @@ impl<T: Config> Pallet<T> {
     }
 
     pub fn get_serving_rate_limit(netuid: NetUid) -> u64 {
-        ServingRateLimit::<T>::get(netuid)
-    }
-    pub fn set_serving_rate_limit(netuid: NetUid, serving_rate_limit: u64) {
-        ServingRateLimit::<T>::insert(netuid, serving_rate_limit);
-        Self::deposit_event(Event::ServingRateLimitSet(netuid, serving_rate_limit));
+        T::RateLimiting::rate_limit(rate_limiting::GROUP_SERVE, Some(netuid))
+            .unwrap_or_default()
+            .saturated_into()
     }
 
     pub fn get_min_difficulty(netuid: NetUid) -> u64 {
@@ -460,14 +454,9 @@ impl<T: Config> Pallet<T> {
     }
 
     pub fn get_weights_set_rate_limit(netuid: NetUid) -> u64 {
-        WeightsSetRateLimit::<T>::get(netuid)
-    }
-    pub fn set_weights_set_rate_limit(netuid: NetUid, weights_set_rate_limit: u64) {
-        WeightsSetRateLimit::<T>::insert(netuid, weights_set_rate_limit);
-        Self::deposit_event(Event::WeightsSetRateLimitSet(
-            netuid,
-            weights_set_rate_limit,
-        ));
+        T::RateLimiting::rate_limit(rate_limiting::GROUP_WEIGHTS_SUBNET, Some(netuid))
+            .unwrap_or_default()
+            .saturated_into()
     }
 
     pub fn get_adjustment_interval(netuid: NetUid) -> u16 {

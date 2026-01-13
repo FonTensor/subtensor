@@ -101,8 +101,6 @@ mod events {
         MinDifficultySet(NetUid, u64),
         /// setting max difficulty on a network.
         MaxDifficultySet(NetUid, u64),
-        /// setting the prometheus serving rate limit.
-        ServingRateLimitSet(NetUid, u64),
         /// setting burn on a network.
         BurnSet(NetUid, TaoCurrency),
         /// setting max burn on a network.
@@ -111,8 +109,6 @@ mod events {
         MinBurnSet(NetUid, TaoCurrency),
         /// setting the transaction rate limit.
         TxRateLimitSet(u64),
-        /// setting the delegate take transaction rate limit.
-        TxDelegateTakeRateLimitSet(u64),
         /// setting the childkey take transaction rate limit.
         TxChildKeyTakeRateLimitSet(u64),
         /// setting the admin freeze window length (last N blocks of tempo)
@@ -143,8 +139,6 @@ mod events {
         Faucet(T::AccountId, u64),
         /// the subnet owner cut is set.
         SubnetOwnerCutSet(u16),
-        /// the network creation rate limit is set.
-        NetworkRateLimitSet(u64),
         /// the network immunity period is set.
         NetworkImmunityPeriodSet(u64),
         /// the start call delay is set.

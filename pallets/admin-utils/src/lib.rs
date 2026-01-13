@@ -117,6 +117,8 @@ pub mod pallet {
         MaxAllowedUidsGreaterThanDefaultMaxAllowedUids,
         /// Bad parameter value
         InvalidValue,
+        /// The called extrinsic has been deprecated.
+        Deprecated,
     }
     /// Enum for specifying the type of precompile operation.
     #[derive(
@@ -220,31 +222,22 @@ pub mod pallet {
         }
 
         /// The extrinsic sets the serving rate limit for a subnet.
-        /// It is only callable by the root account or subnet owner.
-        /// The extrinsic will call the Subtensor pallet to set the serving rate limit.
+        ///
+        /// Deprecated: serving rate limits are now configured via `pallet-rate-limiting` on the
+        /// serving group target (`GROUP_SERVE`) with `scope = Some(netuid)`.
         #[pallet::call_index(3)]
         #[pallet::weight(Weight::from_parts(22_980_000, 0)
         .saturating_add(<T as frame_system::Config>::DbWeight::get().reads(2_u64))
         .saturating_add(<T as frame_system::Config>::DbWeight::get().writes(1_u64)))]
+        #[deprecated(
+            note = "deprecated: configure via pallet-rate-limiting::set_rate_limit(target=Group(GROUP_SERVE), scope=Some(netuid), ...)"
+        )]
         pub fn sudo_set_serving_rate_limit(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            serving_rate_limit: u64,
+            _origin: OriginFor<T>,
+            _netuid: NetUid,
+            _serving_rate_limit: u64,
         ) -> DispatchResult {
-            let maybe_owner = pallet_subtensor::Pallet::<T>::ensure_sn_owner_or_root_with_limits(
-                origin,
-                netuid,
-                &[Hyperparameter::ServingRateLimit.into()],
-            )?;
-            pallet_subtensor::Pallet::<T>::ensure_admin_window_open(netuid)?;
-            pallet_subtensor::Pallet::<T>::set_serving_rate_limit(netuid, serving_rate_limit);
-            log::debug!("ServingRateLimitSet( serving_rate_limit: {serving_rate_limit:?} ) ");
-            pallet_subtensor::Pallet::<T>::record_owner_rl(
-                maybe_owner,
-                netuid,
-                &[Hyperparameter::ServingRateLimit.into()],
-            );
-            Ok(())
+            Err(Error::<T>::Deprecated.into())
         }
 
         /// The extrinsic sets the minimum difficulty for a subnet.
@@ -348,29 +341,22 @@ pub mod pallet {
         /// The extrinsic sets the weights set rate limit for a subnet.
         /// It is only callable by the root account.
         /// The extrinsic will call the Subtensor pallet to set the weights set rate limit.
+        ///
+        /// Deprecated: weights set rate limit is now configured via `pallet-rate-limiting` on the
+        /// weights set group target (`GROUP_WEIGHTS_SUBNET`) with `scope = Some(netuid)`.
         #[pallet::call_index(7)]
         #[pallet::weight(Weight::from_parts(15_060_000, 0)
         .saturating_add(<T as frame_system::Config>::DbWeight::get().reads(1_u64))
         .saturating_add(<T as frame_system::Config>::DbWeight::get().writes(1_u64)))]
+        #[deprecated(
+            note = "deprecated: configure via pallet-rate-limiting::set_rate_limit(target=Group(GROUP_WEIGHTS_SUBNET), scope=Some(netuid), ...)"
+        )]
         pub fn sudo_set_weights_set_rate_limit(
-            origin: OriginFor<T>,
-            netuid: NetUid,
-            weights_set_rate_limit: u64,
+            _origin: OriginFor<T>,
+            _netuid: NetUid,
+            _weights_set_rate_limit: u64,
         ) -> DispatchResult {
-            ensure_root(origin)?;
-
-            ensure!(
-                pallet_subtensor::Pallet::<T>::if_subnet_exist(netuid),
-                Error::<T>::SubnetDoesNotExist
-            );
-            pallet_subtensor::Pallet::<T>::set_weights_set_rate_limit(
-                netuid,
-                weights_set_rate_limit,
-            );
-            log::debug!(
-                "WeightsSetRateLimitSet( netuid: {netuid:?} weights_set_rate_limit: {weights_set_rate_limit:?} ) "
-            );
-            Ok(())
+            Err(Error::<T>::Deprecated.into())
         }
 
         /// The extrinsic sets the adjustment interval for a subnet.
@@ -991,8 +977,9 @@ pub mod pallet {
         }
 
         /// The extrinsic sets the network rate limit for the network.
-        /// It is only callable by the root account.
-        /// The extrinsic will call the Subtensor pallet to set the network rate limit.
+        ///
+        /// Deprecated: network rate limits are now configured via `pallet-rate-limiting` on the
+        /// register-network group target (`GROUP_REGISTER_NETWORK`) with `scope = None`.
         #[pallet::call_index(29)]
         #[pallet::weight((
 			Weight::from_parts(14_000_000, 0)
@@ -1000,14 +987,14 @@ pub mod pallet {
 			DispatchClass::Operational,
 			Pays::Yes
 		))]
+        #[deprecated(
+            note = "deprecated: configure via pallet-rate-limiting::set_rate_limit(target=Group(GROUP_REGISTER_NETWORK), scope=None, ...)"
+        )]
         pub fn sudo_set_network_rate_limit(
-            origin: OriginFor<T>,
-            rate_limit: u64,
+            _origin: OriginFor<T>,
+            _rate_limit: u64,
         ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::Pallet::<T>::set_network_rate_limit(rate_limit);
-            log::debug!("NetworkRateLimit( rate_limit: {rate_limit:?} ) ");
-            Ok(())
+            Err(Error::<T>::Deprecated.into())
         }
 
         /// The extrinsic sets the tempo for a subnet.
@@ -1209,7 +1196,11 @@ pub mod pallet {
 
         /// The extrinsic sets the rate limit for delegate take transactions.
         /// It is only callable by the root account.
-        /// The extrinsic will call the Subtensor pallet to set the rate limit for delegate take transactions.
+        /// The extrinsic will call the Subtensor pallet to set the rate limit for delegate take
+        /// transactions.
+        ///
+        /// Deprecated: delegate take rate limit is now configured via `pallet-rate-limiting` on the
+        /// delegate take group target (`GROUP_DELEGATE_TAKE`).
         #[pallet::call_index(45)]
         #[pallet::weight((
             Weight::from_parts(5_019_000, 0)
@@ -1218,16 +1209,14 @@ pub mod pallet {
             DispatchClass::Operational,
             Pays::Yes
         ))]
+        #[deprecated(
+            note = "deprecated: configure via pallet-rate-limiting::set_rate_limit(target=Group(GROUP_DELEGATE_TAKE), ...)"
+        )]
         pub fn sudo_set_tx_delegate_take_rate_limit(
-            origin: OriginFor<T>,
-            tx_rate_limit: u64,
+            _origin: OriginFor<T>,
+            _tx_rate_limit: u64,
         ) -> DispatchResult {
-            ensure_root(origin)?;
-            pallet_subtensor::Pallet::<T>::set_tx_delegate_take_rate_limit(tx_rate_limit);
-            log::debug!(
-                "TxRateLimitDelegateTakeSet( tx_delegate_take_rate_limit: {tx_rate_limit:?} ) "
-            );
-            Ok(())
+            Err(Error::<T>::Deprecated.into())
         }
 
         /// The extrinsic sets the minimum delegate take.
